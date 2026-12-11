@@ -150,10 +150,10 @@ if [ "$build" = 1 ]; then
   echo "Building Pantheon (release)..."
   (cd "$repo" && cargo build --release --bin pantheon --bin pantheon-cli)
   if [ "$with_3d" = 1 ]; then
-    echo "Building Pantheon 3D, its native Tauri window (release)..."
+    echo "Building Pantheon 3D, its native window (release)..."
     if ! (cd "$repo/src-tauri" && CARGO_TARGET_DIR="$repo/target-3d" cargo build --release); then
       echo "Pantheon 3D did not build, so it won't get a menu entry." >&2
-      echo "It needs the WebKitGTK 4.1 development package; see README.md." >&2
+      echo "See README.md for what it needs." >&2
       with_3d=0
     fi
   fi

@@ -20,9 +20,6 @@ accepted = [
     # epaint_default_fonts embeds egui's fallback fonts (Hack, Ubuntu Light, Noto Emoji).
     "OFL-1.1",
     "Ubuntu-font-1.0",
-    # Pantheon 3D only: Servo's CSS and HTML crates, which Tauri uses. They are used
-    # unmodified, and their source is on crates.io.
-    "MPL-2.0",
 ]
 
 # Build and dev dependencies are not in the binaries.
