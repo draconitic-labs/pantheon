@@ -1,24 +1,22 @@
-# Pantheon 3D's native window. A detached crate (empty [workspace]) so the Tauri
-# and WebKitGTK dependency tree stays out of the native atlas's builds.
+# Pantheon 3D's native window, through wisp and its wisp-webview add-on, which load the
+# system's WebKit when the window opens. A detached crate (empty [workspace]) so the
+# atlas's builds don't carry it.
 #   CARGO_TARGET_DIR=../target-3d cargo build --release
 [package]
 name = "pantheon-3d"
 version = "0.2.0"
 edition = "2021"
 rust-version = "1.90"
-description = "Pantheon 3D: the free-flight universe explorer in a native Tauri window"
+description = "Pantheon 3D: the free-flight universe explorer in a native window"
 license = "MIT"
 # the Maintainer field of the .deb
 authors = ["Draconitic Labs <support@draconitic.com>"]
 
 [workspace]
 
-[build-dependencies]
-tauri-build = { version = "2", features = [] }
-
 [dependencies]
-# custom-protocol makes a plain `cargo build --release` a production build too
-tauri = { version = "2", features = ["custom-protocol"] }
+wisp = { git = "https://github.com/draconitic-labs/wisp" }
+wisp-webview = { git = "https://github.com/draconitic-labs/wisp-webview" }
 pantheon = { path = ".." }
 
 [profile.release]
