@@ -47,9 +47,6 @@ jobs:
             echo "$manifest: $version"
             test "$GITHUB_REF_NAME" = "v$version"
           done
-          version=$(python3 -c 'import json; print(json.load(open("src-tauri/tauri.conf.json"))["version"])')
-          echo "src-tauri/tauri.conf.json: $version"
-          test "$GITHUB_REF_NAME" = "v$version"
 
       - name: Build
         run: cargo build --release --locked --bin pantheon --bin pantheon-cli
@@ -119,12 +116,12 @@ jobs:
         with:
           persist-credentials: false
 
-      # The window links WebKitGTK; the backend it embeds links the atlas's libraries
+      # The window loads WebKitGTK when it opens, so it builds without WebKit's development
+      # files; the backend it embeds links the atlas's libraries
       - name: Install system libraries
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libsoup-3.0-dev \
-            libjavascriptcoregtk-4.1-dev librsvg2-dev libasound2-dev libwayland-dev \
+          sudo apt-get install -y libasound2-dev libwayland-dev \
             libxkbcommon-dev libx11-dev libxcursor-dev libxi-dev libxrandr-dev rpm xvfb
 
       - name: Install the pinned toolchain
@@ -138,15 +135,14 @@ jobs:
             -o src-tauri/THIRD-PARTY-LICENSES.html packaging/about.hbs
 
       - name: Build the packages
-        working-directory: src-tauri
         env:
           CARGO_TARGET_DIR: ${{ github.workspace }}/target-3d
-        run: npx --yes @tauri-apps/cli@2.12.4 build --ci --config tauri.packages.json -- --locked
+        run: |
+          cargo build --release --locked --manifest-path src-tauri/Cargo.toml
+          packaging/package-pantheon-3d.sh dist
 
       - name: Show what the packages hold
         run: |
-          mkdir -p dist
-          cp target-3d/release/bundle/deb/*.deb target-3d/release/bundle/rpm/*.rpm dist/
           ls -l dist
           objdump -p target-3d/release/pantheon-3d | grep NEEDED
           for deb in dist/*.deb; do dpkg-deb -I "$deb"; dpkg-deb -c "$deb" | grep -v '/assets/data/'; done
