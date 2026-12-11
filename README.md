@@ -199,13 +199,15 @@ map resolution on a small GPU.
 
 ## Pantheon 3D
 
-The same universe in true 3D, in a native Tauri window (WebKitGTK on Linux). The window
-is `src-tauri/`, the renderer is `pantheon-web/` (three.js, vendored, no build step),
+The same universe in true 3D, in a native window (WebKitGTK on Linux) made with
+[wisp](https://github.com/draconitic-labs/wisp) and its
+[wisp-webview](https://github.com/draconitic-labs/wisp-webview) add-on. The window
+is `src-tauri/` (named for Tauri, which it used until version 0.3), the renderer is `pantheon-web/` (three.js, vendored, no build step),
 and the backend in `src/serve.rs` runs inside the same process on 127.0.0.1. No browser
 is involved, and closing the window ends everything.
 
 ```sh
-sudo dnf install webkit2gtk4.1-devel        # Debian, Ubuntu: libwebkit2gtk-4.1-dev
+sudo dnf install webkit2gtk4.1              # Debian, Ubuntu: libwebkit2gtk-4.1-0
 cd src-tauri && CARGO_TARGET_DIR=../target-3d cargo build --release
 ../target-3d/release/pantheon-3d
 ```
