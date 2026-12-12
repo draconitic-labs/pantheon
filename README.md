@@ -88,9 +88,9 @@ tools/fetch_data.py --list        # see what's here and what isn't
 ```
 
 Python 3.9 or newer and nothing else is required. `target/release/pantheon-cli --doctor`
-checks the result. A dropped connection leaves no partial file behind, and running the script
-again fetches whatever is missing or truncated. If a kernel on disk is damaged anyway, both
-apps skip it, say so, and carry on with orbital elements.
+checks the result. The downloader verifies the size and SHA-256 of kernels, maps and Natural
+Earth files before replacing an existing file. Running it again checks those files for damage
+and fetches missing or damaged copies. A failed download leaves the previous copy in place.
 
 To add Pantheon to your application menu, under `~/.local` only:
 

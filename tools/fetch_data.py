@@ -18,9 +18,9 @@ installed package keeps this script in /usr/share/pantheon/tools, and files go t
   tools/fetch_data.py --force        fetch again even if present
 
 Every file lands under a temporary name and is renamed only when it's complete:
-all the bytes the server promised arrived, it's the size this script expects where
-that's known, and it starts the way that kind of file should. A later run checks
-what's already here the same way, so running this again replaces a truncated file.
+fixed datasets must match their size and SHA-256. For changing catalogs and tracks,
+check the server's promised length and the expected content markers. A later run
+checks existing files and fetches damaged copies again.
 """
 
 from __future__ import annotations
@@ -28,10 +28,12 @@ from __future__ import annotations
 import argparse
 import contextlib
 import datetime as dt
+import hashlib
 import http.client
 import json
 import os
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.parse
@@ -40,7 +42,7 @@ from pathlib import Path
 
 GAIA_TAP = "https://gea.esac.esa.int/tap-server/tap/sync"
 EXO_TAP = "https://exoplanetarchive.ipac.caltech.edu/TAP/sync"
-NE = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson"
+NE = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/ca96624a56bd078437bca8184e78163e5039ad19/geojson"
 HORIZONS = "https://ssd.jpl.nasa.gov/api/horizons.api"
 NAIF = "https://naif.jpl.nasa.gov/pub/naif/generic_kernels"
 SSS = "https://www.solarsystemscope.com/textures/download"
@@ -61,31 +63,32 @@ EXOPLANETS = (
     "sy_dist,sy_vmag from ps where default_flag=1"
 )
 
-# Exact sizes of the files that never change upstream. Catalogs and Horizons replies
-# differ with each fetch, so those are checked by their end marker or by what the
-# server promised instead.
-SIZES = {
-    "spice/naif0012.tls": 5_257,
-    "spice/de440s.bsp": 32_726_016,
-    "spice/mar099.bsp": 1_227_574_272,
-    "spice/jup365.bsp": 1_136_581_632,
-    "spice/sat441.bsp": 661_592_064,
-    "spice/nep097.bsp": 105_262_080,
-    "spice/plu060.bsp": 135_207_936,
-    "textures/8k_earth_daymap.jpg": 4_565_076,
-    "textures/8k_earth_nightmap.jpg": 3_144_468,
-    "textures/2k_earth_clouds.jpg": 965_676,
-    "textures/8k_moon.jpg": 15_030_356,
-    "textures/8k_mars.jpg": 8_396_951,
-    "textures/8k_jupiter.jpg": 3_080_980,
-    "textures/8k_saturn.jpg": 1_098_204,
-    "textures/8k_saturn_ring_alpha.png": 64_790,
-    "textures/8k_sun.jpg": 3_696_361,
-    "textures/4k_venus_atmosphere.jpg": 1_546_146,
-    "textures/8k_mercury.jpg": 15_035_740,
-    "textures/2k_uranus.jpg": 77_751,
-    "textures/2k_neptune.jpg": 241_580,
-    "textures/eso_milkyway.jpg": 8_228_817,
+# Fixed releases, with byte count and SHA-256. For the large SPKs, verify the
+# originals against NAIF's aa_checksums.txt before computing these digests.
+PINNED = {
+    "ne_110m_coastline.geojson": (139_907, "851f581ff5ffb844deed8ae1a9ce22e3c4bb3d74fa342cadb5d8e39b41ae7c3c"),
+    "ne_110m_land.geojson": (138_160, "9e0729ee253ca7d7a5c4ae9395fb1902264c5377c52e224d13dd85010e2835d9"),
+    "spice/naif0012.tls": (5_257, "678e32bdb5a744117a467cd9601cd6b373f0e9bc9bbde1371d5eee39600a039b"),
+    "spice/de440s.bsp": (32_726_016, "c1c7feeab882263fc493a9d5a5b2ddd71b54826cdf65d8d17a76126b260a49f2"),
+    "spice/mar099.bsp": (1_227_574_272, "9991e57b196bae1a096acc6e2afc6718102ee420d684695de0f0333064c046bc"),
+    "spice/jup365.bsp": (1_136_581_632, "dbf016c01ba4d022154838000cf3f06962cf958ddc503a366f7fe8f81495c5cb"),
+    "spice/sat441.bsp": (661_592_064, "d7e444a9ba7a52b8f448ff0747030789524d2f0c1212e4e2bd7f5fc3c96444d5"),
+    "spice/nep097.bsp": (105_262_080, "5c1132fdc48c54e5d2e4eb663e1ed1a876911eae9433c203f29a5a1b5e1fa9b1"),
+    "spice/plu060.bsp": (135_207_936, "dfbb102491a26ed41ae08ca3f8963f22f0219df1d8f265ab87b9ad825a826fc6"),
+    "textures/8k_earth_daymap.jpg": (4_565_076, "88ab060b6e7d241cfc590c69f528fab2b3247b738d40124cb590999a6fe44abc"),
+    "textures/8k_earth_nightmap.jpg": (3_144_468, "9894e83a585a22c1c425e7ca4f987a9ba625bf08ecee45d3c9dcacae3c2ad5f7"),
+    "textures/2k_earth_clouds.jpg": (965_676, "fffd7f68d41b37274822150e54a6ef605af1d3ec35624d9f628c3b896bfa42ed"),
+    "textures/8k_moon.jpg": (15_030_356, "d1875bcec83588ca25e4802e576f6bb9f88b39e1e403cb41ff55867419c54796"),
+    "textures/8k_mars.jpg": (8_396_951, "4cc52149924abc6ae507d63032f994e1d42a55cb82c09e002d1a567ff66c23ee"),
+    "textures/8k_jupiter.jpg": (3_080_980, "0bd844bf20822c4e3e80882b077859833c0dac44c7e4e1e0cd63d1b1b6d43085"),
+    "textures/8k_saturn.jpg": (1_098_204, "0d39a4a490c87c3edabe00a3881a29bb3418364178c79c534fe0986e97e09853"),
+    "textures/8k_saturn_ring_alpha.png": (64_790, "f1f826933c9ff87d64ecf0518d6256b8ed990b003722794f67e96e3d2b876ae4"),
+    "textures/8k_sun.jpg": (3_696_361, "f22b1cfb306ddce72a7e3b628668a0175b745038ce6268557cb2f7f1bdf98b9d"),
+    "textures/4k_venus_atmosphere.jpg": (1_546_146, "a14aeba3c6ad7a56f989bb32008dec548077aeded420495b34df98f2dc14ba91"),
+    "textures/8k_mercury.jpg": (15_035_740, "5c8bd885ae3571c6ba2cd34b3446b9c6d767e314bf0ee8c1d5c147cadd388fc3"),
+    "textures/2k_uranus.jpg": (77_751, "d15239d46f82d3ea13d2b260b5b29b2a382f42f2916dae0694d0387b1204a09d"),
+    "textures/2k_neptune.jpg": (241_580, "cb42ea82709741d28b0af44d8b283cbc6dbd0c521a7f0e1e1e010ade00977df6"),
+    "textures/eso_milkyway.jpg": (8_228_817, "60400c92c54b7c1bd12299c69e83b16e5b6256e7dabacc478c021758ecd28179"),
 }
 
 JPEG = b"\xff\xd8\xff"
@@ -201,23 +204,33 @@ def defect(path: Path, rel: str, expect: bytes | None) -> str | None:
         size = path.stat().st_size
     except OSError:
         return "missing"
-    want = SIZES.get(rel)
-    if want is not None and size != want:
-        return f"{size:,} bytes where {want:,} are expected"
-    if expect is not None:
-        with open(path, "rb") as f:
+    pin = PINNED.get(rel)
+    if pin and size != pin[0]:
+        return f"{size:,} bytes where {pin[0]:,} are expected"
+    if expect is not None or pin:
+        with path.open("rb") as f:
             head = f.read(1 << 22)
-        if expect not in head:
-            return f"it doesn't contain the expected marker {expect!r}"
+            if expect is not None and expect not in head:
+                return f"it doesn't contain the expected marker {expect!r}"
+            if pin:
+                digest = hashlib.sha256(head)
+                for chunk in iter(lambda: f.read(1 << 20), b""):
+                    digest.update(chunk)
+                if digest.hexdigest() != pin[1]:
+                    return "SHA-256 mismatch"
     return None
 
 
 def download(url: str, dest: Path, rel: str, expect: bytes | None) -> tuple[bool, str]:
-    tmp = dest.with_name(dest.name + ".part")
+    tmp = None
+    pin = PINNED.get(rel)
     req = urllib.request.Request(url, headers={"User-Agent": "pantheon-fetch/1 (+tools/fetch_data.py)"})
     try:
         dest.parent.mkdir(parents=True, exist_ok=True)
-        with urllib.request.urlopen(req, timeout=600) as r, open(tmp, "wb") as f:
+        with urllib.request.urlopen(req, timeout=600) as r, tempfile.NamedTemporaryFile(
+            dir=dest.parent, prefix=dest.name + ".", suffix=".part", delete=False
+        ) as f:
+            tmp = Path(f.name)
             total = int(r.headers.get("Content-Length") or 0)
             got = 0
             last = time.monotonic()
@@ -225,31 +238,31 @@ def download(url: str, dest: Path, rel: str, expect: bytes | None) -> tuple[bool
                 chunk = r.read(1 << 20)
                 if not chunk:
                     break
-                f.write(chunk)
                 got += len(chunk)
+                if pin and got > pin[0]:
+                    return False, f"reply exceeds the expected {pin[0]:,} bytes"
+                f.write(chunk)
                 if total > 50_000_000 and time.monotonic() - last > 5:
                     print(f"    {got * 100 // total}% of {total // 1_000_000} MB", flush=True)
                     last = time.monotonic()
+        # A connection dropped mid-file can look like the end of the stream.
+        if total and got != total:
+            return False, f"the connection dropped: {got:,} of {total:,} bytes arrived"
+        if got < 200 and not pin:
+            msg = tmp.read_text(errors="replace").strip()[:160]
+            return False, f"too small ({got} bytes): {msg}"
+        problem = defect(tmp, rel, expect)
+        if problem is not None:
+            return False, f"the reply isn't usable: {problem}"
+        tmp.replace(dest)
+        tmp = None
+        return True, f"{got // 1000} kB"
     except (urllib.error.URLError, http.client.HTTPException, TimeoutError, OSError, ValueError) as e:
-        with contextlib.suppress(OSError):  # the folder itself may be what failed
-            tmp.unlink(missing_ok=True)
         return False, f"{type(e).__name__}: {e}"
-    # A connection that drops mid-file just looks like the end of the data to read()
-    if total and got != total:
-        tmp.unlink()
-        return False, f"the connection dropped: {got:,} of {total:,} bytes arrived"
-    size = tmp.stat().st_size
-    # services report errors as short text bodies with a success status
-    if size < 200 and rel not in SIZES:
-        msg = tmp.read_text(errors="replace").strip()[:160]
-        tmp.unlink()
-        return False, f"too small ({size} bytes): {msg}"
-    problem = defect(tmp, rel, expect)
-    if problem is not None:
-        tmp.unlink()
-        return False, f"the reply isn't usable: {problem}"
-    tmp.replace(dest)
-    return True, f"{size // 1000} kB"
+    finally:
+        if tmp is not None:
+            with contextlib.suppress(OSError):
+                tmp.unlink(missing_ok=True)
 
 
 def record_fetched(data: Path, rels: list[str]) -> None:
@@ -297,12 +310,16 @@ def main() -> int:
         it for it in manifest()
         if (args.only is None or it[0] == args.only) and not (args.no_kernels and it[0] == "kernels")
     ]
-    todo = [it for it in items if args.force or problem(it[0], it[1], it[4]) is not None]
+    # Listing should only hash multi-gigabyte kernels once.
+    problems = {} if args.force and not args.list else {
+        rel: problem(group, rel, expect) for group, rel, _url, _mb, expect in items
+    }
+    todo = [it for it in items if args.force or problems[it[1]] is not None]
     total_mb = sum(it[3] for it in todo)
     if args.list:
         print(f"data folder: {data}")
-        for group, rel, _url, mb, expect in items:
-            state = problem(group, rel, expect) or "present"
+        for group, rel, _url, mb, _expect in items:
+            state = problems[rel] or "present"
             print(f"{group:9} {rel:38} {mb:8.1f} MB  {state}")
         print(f"to fetch: {len(todo)} files, about {total_mb:.0f} MB")
         return 0
