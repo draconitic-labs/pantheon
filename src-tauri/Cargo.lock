@@ -3705,12 +3705,12 @@ dependencies = [
 [[package]]
 name = "wisp"
 version = "0.1.0"
-source = "git+https://github.com/draconitic-labs/wisp#c9d4a803c7660f61c0c2c98b3fabb722efc50025"
+source = "git+https://github.com/draconitic-labs/wisp#c996bd85f0cea809d7b6a8f2e220e964347eecec"
 
 [[package]]
 name = "wisp-webview"
-version = "0.2.0"
-source = "git+https://github.com/draconitic-labs/wisp-webview#cf7a1312a4cc90cdceb0fe9b3d4ecd1500b8d4cc"
+version = "0.4.0"
+source = "git+https://github.com/draconitic-labs/wisp-webview#5e8871251b7c3dd80e7d2daa6684c9aaf3a5bf21"
 dependencies = [
  "wisp",
 ]

@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import http.server
 import json
 import os
@@ -16,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import fetch_data  # noqa: E402
 
-PINNED_SIZES = dict(fetch_data.SIZES)
+PINS = fetch_data.PINNED
 
 
 class Misbehaving(http.server.BaseHTTPRequestHandler):
@@ -75,9 +76,9 @@ class Fetch(unittest.TestCase):
         self.addCleanup(self.dir.cleanup)
         self.data = Path(self.dir.name)
         self.dest = self.data / "spice" / "kernel.bsp"
-        sizes = {"spice/kernel.bsp": len(Misbehaving.body)}
-        self.addCleanup(setattr, fetch_data, "SIZES", fetch_data.SIZES)
-        fetch_data.SIZES = sizes
+        self.pin = len(Misbehaving.body), hashlib.sha256(Misbehaving.body).hexdigest()
+        self.addCleanup(setattr, fetch_data, "PINNED", fetch_data.PINNED)
+        fetch_data.PINNED = {"spice/kernel.bsp": self.pin}
 
     def get(self, path, rel="spice/kernel.bsp", expect=fetch_data.KERNEL):
         return fetch_data.download(self.base + path, self.dest, rel, expect)
@@ -117,11 +118,41 @@ class Fetch(unittest.TestCase):
         self.assertFalse(self.dest.exists())
 
     def test_the_wrong_size_is_not_promoted(self):
-        fetch_data.SIZES = {"spice/kernel.bsp": len(Misbehaving.body) + 1}
+        fetch_data.PINNED = {"spice/kernel.bsp": (self.pin[0] + 1, self.pin[1])}
         ok, detail = self.get("/whole")
         self.assertFalse(ok)
         self.assertIn("expected", detail)
         self.assertFalse(self.dest.exists())
+
+    def test_same_size_damage_is_detected_and_repaired(self):
+        self.dest.parent.mkdir()
+        self.dest.write_bytes(Misbehaving.body[:-1] + b"!")
+        self.assertIn("SHA-256", fetch_data.defect(self.dest, "spice/kernel.bsp", fetch_data.KERNEL))
+        ok, detail = self.get("/whole")
+        self.assertTrue(ok, detail)
+        self.assertEqual(self.dest.read_bytes(), Misbehaving.body)
+
+    def test_wrong_digest_preserves_existing_copy_and_other_downloads(self):
+        self.dest.parent.mkdir()
+        previous = Misbehaving.body[:-1] + b"!"
+        self.dest.write_bytes(previous)
+        fetch_data.PINNED = {"spice/kernel.bsp": (len(previous), hashlib.sha256(previous).hexdigest())}
+        other = self.dest.with_name(self.dest.name + ".part")
+        other.write_bytes(b"another download")
+        ok, detail = self.get("/whole")
+        self.assertFalse(ok)
+        self.assertIn("SHA-256", detail)
+        self.assertEqual(self.dest.read_bytes(), previous)
+        self.assertEqual(other.read_bytes(), b"another download")
+        self.assertEqual(self.leftovers(), [other.name])
+
+    def test_an_oversized_file_is_not_promoted(self):
+        fetch_data.PINNED = {"spice/kernel.bsp": (self.pin[0] - 1, self.pin[1])}
+        ok, detail = self.get("/whole")
+        self.assertFalse(ok)
+        self.assertIn("exceeds", detail)
+        self.assertFalse(self.dest.exists())
+        self.assertEqual(self.leftovers(), [])
 
     def test_a_truncated_file_is_found_and_repaired(self):
         self.dest.parent.mkdir(parents=True)
@@ -158,7 +189,7 @@ class Fetch(unittest.TestCase):
         return fetch_data.main()
 
     def test_dates_change_only_for_files_really_fetched(self):
-        fetch_data.SIZES = {"spice/good.bsp": len(Misbehaving.body), "spice/bad.bsp": len(Misbehaving.body)}
+        fetch_data.PINNED = {"spice/good.bsp": self.pin, "spice/bad.bsp": self.pin}
         good = ("kernels", "spice/good.bsp", self.base + "/whole", 0.01, fetch_data.KERNEL)
         bad = ("kernels", "spice/bad.bsp", self.base + "/short", 0.01, fetch_data.KERNEL)
         kept = {"textures/old.jpg": "2026-07-11", "spice/good.bsp": "2020-01-01"}
@@ -176,7 +207,7 @@ class Fetch(unittest.TestCase):
         self.assertEqual(provenance.read_bytes(), before, "provenance.json is never written")
 
     def test_a_run_that_fetches_nothing_new_dates_nothing(self):
-        fetch_data.SIZES = {"spice/bad.bsp": len(Misbehaving.body)}
+        fetch_data.PINNED = {"spice/bad.bsp": self.pin}
         bad = ("kernels", "spice/bad.bsp", self.base + "/short", 0.01, fetch_data.KERNEL)
         self.assertEqual(self.run_main(bad), 1)
         self.assertFalse((self.data / "fetched.json").exists())
@@ -261,9 +292,31 @@ class Fetch(unittest.TestCase):
         start = (today - fetch_data.dt.timedelta(days=46)).isoformat()
         self.assertIn(start, url)
 
-    def test_every_pinned_size_is_a_file_in_the_manifest(self):
-        rels = {item[1] for item in fetch_data.manifest()}
-        self.assertLessEqual(set(PINNED_SIZES), rels)
+    def test_shipped_files_match_pins(self):
+        data = Path(__file__).resolve().parent.parent / "assets" / "data"
+        fetch_data.PINNED = PINS
+        for rel in ("ne_110m_coastline.geojson", "ne_110m_land.geojson", "spice/naif0012.tls"):
+            with self.subTest(rel=rel):
+                self.assertIsNone(fetch_data.defect(data / rel, rel, None))
+
+    def test_damage_after_the_header_is_detected(self):
+        self.dest.parent.mkdir()
+        data = Misbehaving.body + bytes(1 << 22)
+        fetch_data.PINNED = {"spice/kernel.bsp": (len(data), hashlib.sha256(data).hexdigest())}
+        self.dest.write_bytes(data)
+        self.assertIsNone(fetch_data.defect(self.dest, "spice/kernel.bsp", fetch_data.KERNEL))
+        with self.dest.open("r+b") as f:
+            f.seek(-1, os.SEEK_END)
+            f.write(b"!")
+        self.assertIn("SHA-256", fetch_data.defect(self.dest, "spice/kernel.bsp", fetch_data.KERNEL))
+
+    def test_all_fixed_assets_are_pinned(self):
+        fixed = {rel for group, rel, *_ in fetch_data.manifest()
+                 if group in ("maps", "kernels") or rel.startswith("ne_110m_")}
+        self.assertEqual(set(PINS), fixed)
+        for size, digest in PINS.values():
+            self.assertGreater(size, 0)
+            self.assertRegex(digest, r"^[0-9a-f]{64}$")
 
 
 if __name__ == "__main__":
