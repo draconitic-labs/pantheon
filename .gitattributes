@@ -1,0 +1,4 @@
+# These files must match their published SHA-256 digests on every platform.
+assets/data/ne_110m_coastline.geojson -text
+assets/data/ne_110m_land.geojson -text
+assets/data/spice/naif0012.tls -text
