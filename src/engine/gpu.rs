@@ -18,13 +18,7 @@ pub struct GpuContext {
 
 impl GpuContext {
     pub fn headless() -> Result<Self> {
-        let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor::default());
-        let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
-            power_preference: wgpu::PowerPreference::HighPerformance,
-            compatible_surface: None,
-            force_fallback_adapter: false,
-        }))
-        .map_err(|e| anyhow!("no GPU adapter: {e}"))?;
+        let adapter = headless_adapter()?;
         let (device, queue) =
             pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
                 label: Some("pantheon-device"),
@@ -44,16 +38,24 @@ impl GpuContext {
     }
 }
 
-/// Adapter description for diagnostics (`pantheon --doctor`).
-pub fn adapter_info() -> Result<String> {
-    let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor::default());
-    let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
+// Keep diagnostics and exports on the same backend. A machine with a
+// software Vulkan driver can also expose an incompatible hardware GL adapter.
+fn headless_adapter() -> Result<wgpu::Adapter> {
+    let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor {
+        backends: wgpu::Backends::default().with_env(),
+        ..Default::default()
+    });
+    pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
         power_preference: wgpu::PowerPreference::HighPerformance,
         compatible_surface: None,
         force_fallback_adapter: false,
     }))
-    .map_err(|e| anyhow!("no GPU adapter: {e}"))?;
-    let i = adapter.get_info();
+    .map_err(|e| anyhow!("no GPU adapter: {e}"))
+}
+
+/// Adapter description for diagnostics (`pantheon --doctor`).
+pub fn adapter_info() -> Result<String> {
+    let i = headless_adapter()?.get_info();
     Ok(format!("{} ({:?}, {:?})", i.name, i.backend, i.device_type))
 }
 
