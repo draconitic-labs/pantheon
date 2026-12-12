@@ -45,8 +45,12 @@ jobs:
         run: cargo test --locked --lib --bins
 
       - name: Render headless through the release binary
+        env:
+          WGPU_BACKEND: vulkan
         run: |
-          target/release/pantheon --doctor | grep '^gpu:'
+          # Linux has no DX12 adapter. If the override is ignored, this will find Vulkan.
+          WGPU_BACKEND=dx12 target/release/pantheon --doctor | grep '^gpu: .*UNAVAILABLE'
+          target/release/pantheon --doctor | grep '^gpu: .*(Vulkan,'
           target/release/pantheon --shot earth --size 640x360 --out "$RUNNER_TEMP/shots"
           test -s "$RUNNER_TEMP/shots/earth.png"
 
