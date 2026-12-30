@@ -78,6 +78,20 @@ DATA DOWNLOADED BY tools/fetch_data.py (not in this repository)
     ESO requires the credit to be clear and visible; the app shows it on screen.
 
 
+
+DATA BEHIND THE BROWSER VERSION (built by online/tools, not in this repository)
+
+  HYG 4.4 star catalogue, CC BY-SA 4.0
+    https://codeberg.org/astronexus/hyg
+    The packed star table derived from it is under the same terms.
+  2MASS Redshift Survey (Huchra et al. 2012), from NASA's HEASARC.
+  DESI Data Release 1, a sample of galaxies and quasars, CC BY 4.0.
+  Milky Way map: NASA/JPL-Caltech/R. Hurt (SSC/Caltech), PIA10748.
+  Microwave sky: NASA/WMAP Science Team, nine-year internal linear combination.
+  Small bodies and planet positions: NASA/JPL. Planets of other stars: NASA
+  Exoplanet Archive. Planet maps and the sky photograph are as listed above.
+  Gaia's tables are not used there.
+
 COMPILED TABLES (embedded in src/data.rs and src/sim.rs)
 
   Named stars, Local Group galaxies, galaxy clusters, moon elements, planet
