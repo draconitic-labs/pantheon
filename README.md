@@ -2,6 +2,8 @@
 
 Start at Earth and zoom out past the Moon, the planets and the edge of the solar wind. Keep going to reach the nearest stars, the Milky Way, the Local Group and the cosmic web. One continuous map spans about 19 orders of magnitude.
 
+**[Open it in the browser](https://draconitic.com/pantheon)**, on a phone or a computer. Give it a birthday and it shows [how far that day's light has gone](https://draconitic.com/pantheon#born=1991-03-14). Its source is in [`online/`](online).
+
 The **atlas** uses a native Rust renderer for the map, simulations and image exports. **Pantheon 3D** lets you fly through the same data in a separate window. Both label the sources and approximations behind what you see.
 
 ![Earth, with the real sky behind it](docs/screenshots/earth.jpg)
