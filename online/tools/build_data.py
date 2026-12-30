@@ -346,6 +346,51 @@ def maps():
     mw.resize((2048, 2048), Image.LANCZOS).save(OUT / 'maps' / 'milkyway-2k.webp', quality=80, method=6)
 
 
+# name: file in RAW/moons, longitude at the middle of the map, how much of its colour to keep, tint for grey maps, mean brightness
+MOONS = {
+    'io': ('io.jpg', 0, 0.92, None, 0.34), 'europa': ('europa.jpg', 0, 0, ((0.50, 0.38, 0.29), (0.93, 0.90, 0.85)), 0.44),
+    'ganymede': ('ganymede.jpg', 0, 0, ((0.30, 0.25, 0.21), (0.92, 0.90, 0.88)), 0.27), 'callisto': ('callisto.jpg', 0, 0, ((0.24, 0.19, 0.15), (0.90, 0.88, 0.86)), 0.16),
+    'mimas': ('PIA18437.jpg', 180, 0.3, None, 0.36), 'enceladus': ('PIA18435.jpg', 180, 0.45, None, 0.52), 'tethys': ('PIA18439.jpg', 180, 0.3, None, 0.42),
+    'dione': ('PIA18434.jpg', 180, 0.3, None, 0.38), 'rhea': ('PIA18438.jpg', 180, 0.3, None, 0.38), 'iapetus': ('PIA18436.jpg', 180, 0.7, None, 0.17),
+    'triton': ('PIA18668.jpg', 0, 0.12, None, 0.42), 'pluto': ('PIA11707.jpg', 180, 0.8, None, 0.30), 'charon': ('PIA19866.jpg', 0, 0, ((0.30, 0.24, 0.21), (0.84, 0.82, 0.80)), 0.24),
+}
+
+
+def moons():
+    for name, (src, mid, keep, tint, mean) in MOONS.items():
+        im = Image.open(RAW / 'moons' / src).convert('RGB').resize((2048, 1024), Image.LANCZOS)
+        a = np.asarray(im).astype('f4') / 255
+        if mid:
+            a = np.roll(a, 1024, 1)
+        # black at the top or bottom of a map is ground no camera has seen: it gets the even shade of what lies beside it
+        dark = np.asarray(im.convert('L').filter(ImageFilter.MedianFilter(5))) < 7
+        dark = np.roll(dark, 1024, 1) if mid else dark
+        gone = np.zeros_like(dark)
+        for rows in (range(1024), range(1023, -1, -1)):
+            run = np.ones(2048, bool)
+            for y in rows:
+                run &= dark[y]
+                gone[y] |= run
+                if not run.any():
+                    break
+        g = Image.fromarray((gone * 255).astype('u1')).filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(5))
+        soft = np.clip(np.asarray(g).astype('f4')[..., None] / 200, 0, 1)
+        grey = a @ np.array([0.3, 0.6, 0.1], 'f4')
+        if tint:
+            lo, hi = np.percentile(grey[~gone], [1, 99.6])
+            k = np.clip((grey - lo) / (hi - lo), 0, 1)[..., None]
+            a = np.array(tint[0]) * (1 - k) + np.array(tint[1]) * k
+        else:
+            a = grey[..., None] * (1 - keep) + a * keep
+        a = np.clip(a * (1 - soft) + a[~gone].mean(0) * 0.72 * soft, 0, 1) ** 2.2
+        weight = np.cos(np.linspace(-np.pi / 2, np.pi / 2, 1024))[:, None]
+        a *= mean / float(((a @ np.array([0.3, 0.6, 0.1])) * weight).sum() / (weight.sum() * 2048))
+        a = np.where(a > 0.8, 0.8 + 0.2 * np.tanh((a - 0.8) / 0.2), a)
+        out = Image.fromarray((np.clip(a, 0, 1) ** (1 / 2.2) * 255 + 0.5).astype('u1'))
+        for w in (1024, 2048):
+            out.resize((w, w // 2), Image.LANCZOS).save(OUT / 'maps' / f'{name}-{w // 1024}k.webp', quality=74, method=6)
+
+
 # ---- small worlds, time zones, planet systems ---------------------------------------------------
 def minor():
     rows = []
@@ -400,5 +445,5 @@ def systems():
 
 
 if __name__ == '__main__':
-    for w in sys.argv[4:] or ['stars', 'near', 'far', 'oldest', 'maps', 'minor', 'places', 'systems']:
+    for w in sys.argv[4:] or ['stars', 'near', 'far', 'oldest', 'maps', 'moons', 'minor', 'places', 'systems']:
         globals()[w]()

@@ -14,6 +14,9 @@ export function load() {
       const x = d.pos[i * 4], y = d.pos[i * 4 + 1], z = d.pos[i * 4 + 2], ly = Math.hypot(x, y, z) * PCLY;
       list.push({ i, name: RENAME[n.names[i]] || n.names[i], con: n.cons[n.con[i]], ly, mag: n.mag[i] ?? 9, proper: proper.has(i), planets: n.planets[i] ? n.planets[i][1] : 0, pos: [x, y, z] });
     }
+    // the second star of a pair goes by the name of the first
+    const named = list.filter((s) => s.proper);
+    list = list.filter((s) => s.proper || !named.some((m) => Math.abs(m.ly - s.ly) < 0.7 && Math.hypot(m.pos[0] - s.pos[0], m.pos[1] - s.pos[1], m.pos[2] - s.pos[2]) < 0.12));
     list.sort((a, b) => a.ly - b.ly);
     return list;
   });

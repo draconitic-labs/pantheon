@@ -3,7 +3,7 @@ import { MOONS, PLANETS, dateOf, equator, jdOf, loadYear, now, onEarth, states, 
 import { CLUSTERS, LIGHT, NEIGHBOURS, galaxies, json, minor, stars } from './data.js';
 import { createScene } from './scene.js';
 import { ZMAX, ZMIN, makeRig } from './rig.js';
-import { distance, lookBack, yearText } from './years.js';
+import { FACTS, distance, lookBack, yearText } from './years.js';
 import * as Born from './born.js';
 
 const $ = (id) => document.getElementById(id), body = document.body;
@@ -114,9 +114,9 @@ ruler.addEventListener('keydown', (e) => { const d = { ArrowUp: 0.4, ArrowDown: 
 // ---- places to go ----
 const body3 = (i) => ({
   id: PLANETS[i].name, name: PLANETS[i].name, size: PLANETS[i].radius, wide: 8.7, at: (s) => s.planets[i],
-  look: (s) => { const sun = norm(mul(s.planets[i], -1)), side = norm(cross([0, 0, 1], sun)), z = add(add(mul(sun, 0.74), mul(side, 0.62)), [0, 0, i === 5 ? 0.42 : 0.18]); return frame(z, i === 2 ? equator(2, jd)[2] : [0, 0, 1]); },
+  look: (s) => { const sun = norm(mul(s.planets[i], -1)), side = norm(cross([0, 0, 1], sun)), z = add(add(mul(sun, 0.74), mul(side, 0.62)), [0, 0, i === 5 ? 0.42 : 0.18]); return frame(z, i === 2 || i === 8 ? equator(i, jd)[2] : [0, 0, 1]); },
 });
-const moon3 = (k) => ({ id: MOONS[k].name, name: MOONS[k].name, size: MOONS[k].radius, wide: 8, at: (s) => s.moons[k].pos, look: (s) => { const sun = norm(mul(s.moons[k].pos, -1)), side = norm(cross([0, 0, 1], sun)); return frame(add(add(mul(sun, 0.78), mul(side, k ? 0.6 : -0.6)), [0, 0, 0.16]), [0, 0, 1]); } });
+const moon3 = (k) => ({ id: MOONS[k].name, name: MOONS[k].name, size: MOONS[k].radius, wide: 8, at: (s) => s.moons[k].pos, look: (s) => { const sun = norm(mul(s.moons[k].pos, -1)), side = norm(cross([0, 0, 1], sun)); return frame(add(add(mul(sun, 0.78), mul(side, k ? 0.6 : -0.6)), [0, 0, 0.16]), MOONS[k].parent === 8 ? equator(8, jd)[2] : [0, 0, 1]); } });
 const spot = (id, name, pos, size) => ({ id, name, size, at: typeof pos === 'function' ? pos : () => pos });
 const targets = () => {
   const out = [{ ...spot('Sun', 'The Sun', [0, 0, 0], 6.957e8), z: 9.25, sub: '8 minutes away' }];
@@ -135,10 +135,14 @@ function go(t, opt = {}) {
   if (t.home) return goHome(opt);
   rig.dyaw = 0.015;
   if (t.zoom) rig.flyTo(null, t.zoom, st, opt); else rig.flyTo(t, t.z, st, opt);
-  setHash('to=' + encodeURIComponent(t.id));
+  setPlace(t.id, own[t.id] ? '' : 'to=' + encodeURIComponent(t.id));
 }
-function goHome(opt = {}) { hold(); if (born) leaveBorn(); rig.flyTo(null, 6.86, st, opt); setHash(''); }
-const setHash = (h) => embed || history.replaceState(null, '', location.pathname + location.search + (h ? '#' + h : ''));
+function goHome(opt = {}) { hold(); if (born) leaveBorn(); rig.flyTo(null, 6.86, st, opt); setPlace(); }
+// Some places and every birthday star have an address of their own, so the picture shown beside a sent link is of them.
+const HOME = FOLDER || embed ? 'https://draconitic.com/pantheon' : new URL('.', import.meta.url).href.replace(/\/$/, ''), own = Object.fromEntries(Object.entries(PAGES).map(([k, v]) => [v, k]));
+const address = (name, hash, q = '') => HOME + (own[name] ? '/' + own[name] : '') + q + (hash ? '#' + hash : '');
+const setPlace = (name, hash) => FOLDER || embed || history.replaceState(null, '', address(name, hash, location.search));
+const lightName = (b) => 'light:' + (b.end ? '+' : b.info.age < 4.35 ? '~' : (b.info.star || b.info.last).name);
 
 // ---- your light ----
 function showBorn(b) {
@@ -153,7 +157,7 @@ function showBorn(b) {
   sayBorn();
 }
 const nearStar = () => born.info.star || (born.end || born.r < 0.4 * LY ? null : born.info.next[0]);
-function leaveBorn() { born = null; rig.lift = undefined; rig.side = 0; rig.dyaw = 0.015; body.classList.remove('born'); said = ''; $('acts').replaceChildren(); setHash(''); }
+function leaveBorn() { born = null; rig.lift = undefined; rig.side = 0; rig.dyaw = 0.015; body.classList.remove('born'); said = ''; $('acts').replaceChildren(); setPlace(); }
 const long = (d) => d.toLocaleDateString(/^en/.test(navigator.language) ? navigator.language : 'en-US', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 const plural = (n, s) => `${n.toLocaleString('en-US')} ${s}${n === 1 ? '' : 's'}`;
 function sayBorn() {
@@ -174,7 +178,7 @@ function sayBorn() {
   $('far').textContent = far; $('when').textContent = big; $('what').textContent = what; $('what').style.opacity = 1;
   const bt = (t, f, c) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = f; if (c) b.className = c; return b; };
   const shut = bt('', () => { leaveBorn(); rig.flyTo(null, rig.zoom, st); }, 'x'); shut.ariaLabel = 'Close'; shut.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>';
-  $('acts').replaceChildren(...(born.mine ? [bt('Send this', sendBorn, 'main')] : [bt(end ? 'When were you born?' : 'And yours?', () => askBirth(false), 'main')]), bt('Picture', savePicture), bt('More', moreBorn), shut);
+  $('acts').replaceChildren(...(born.mine ? [bt('Send this', sendBorn, 'main')] : [bt(end ? 'When were you born?' : 'And yours?', () => askBirth(false), 'main')]), bt('Picture', savePicture), ...(query.has('print') ? [bt('Print', savePrint)] : []), bt('More', moreBorn), shut);
 }
 const iso = (d) => d.toISOString().slice(0, 10);
 const bornHash = (b) => (b.end ? `lived=${iso(b.birth)}/${iso(b.end)}` : `born=${iso(b.birth)}`) + (b.who ? `&for=${encodeURIComponent(b.who)}` : '');
@@ -199,7 +203,7 @@ function askBirth(lived) {
     e.preventDefault(); const f = new FormData(e.target), birth = Born.parse(f.get('a')), end = lived ? Born.parse(f.get('b')) : null;
     if (!birth || birth > Date.now() || (lived && (!end || end < birth))) return toast(lived ? 'Those dates are the wrong way round' : 'That date is still to come');
     await Born.load(); sheet.close();
-    const b = { birth, end, who: (f.get('who') || '').trim(), mine: true }; showBorn(b); setHash(bornHash(b));
+    const b = { birth, end, who: (f.get('who') || '').trim(), mine: true }; showBorn(b); setPlace(lightName(born), bornHash(b));
   };
 }
 function moreBorn() {
@@ -207,9 +211,19 @@ function moreBorn() {
   const vis = s && Math.abs(place.lat - w.dec) < 78;
   const h = open(`${s ? `<h2>${esc(s.name)}</h2><p>${s.ly.toFixed(1)} light-years away${s.con ? `, in ${esc(s.con)}` : ''}.${s.planets ? ` It has ${plural(s.planets, 'planet')} that we know of.` : ''} ${vis ? `${s.mag < 3 ? 'Easy to see, even from a town' : s.mag < 4.6 ? 'You can see it without a telescope' : 'You can see it from somewhere dark'}, highest on ${w.month} evenings.` : 'It never rises where you are.'}</p>` : ''}
     <h3>The next stars</h3><ul class="stars">${a.next.map((n) => `<li><span>${esc(n.name)}</span><span>${Born.arrives(birth, n)}</span></li>`).join('')}</ul>
-    <button class="main pill" type="button" id="other">Another date</button>`);
+    <div class="row"><button class="main pill" type="button" id="remind">Remind me</button><button class="pill" type="button" id="other">Another date</button></div>`);
   h.querySelector('#other').onclick = () => askBirth(!!end);
+  h.querySelector('#remind').onclick = () => remind(birth, a.next[0], who);
 }
+// the day it gets to the next star, for their own calendar
+function remind(birth, star, who) {
+  const at = new Date(+birth + star.ly * 315576e5), day = (d) => iso(d).replace(/-/g, ''), b = { birth, who };
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Draconitic//Pantheon//EN', 'BEGIN:VEVENT', `UID:${day(birth)}-${star.i}@draconitic.com`, `DTSTAMP:${day(new Date())}T000000Z`,
+    `DTSTART;VALUE=DATE:${day(at)}`, `DTEND;VALUE=DATE:${day(new Date(+at + 864e5))}`, `SUMMARY:${who ? `${who}: the light from your birthday` : 'The light from your birthday'} reaches ${star.name}`.replace(/,/g, '\\,'),
+    `URL:${address('light:' + star.name, bornHash(b))}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  keep(new Blob([ics], { type: 'text/calendar' }), 'pantheon.ics');
+}
+function keep(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); }
 function openFind() {
   if (playing) hold();
   Born.load();
@@ -227,15 +241,16 @@ function openFind() {
 function openAbout() {
   if (playing) hold();
   open(`<h2>What is real here</h2>
-  <h3>Earth and the planets</h3><p>Where they are this minute, from NASA/JPL's own positions. Daylight and city lights are right for now; the clouds are not today's.</p>
+  <h3>Earth and the planets</h3><p>Where they are this minute, from NASA/JPL's own positions. Daylight and city lights are right for now; the clouds are not today's. Even patches on Pluto, Charon and Triton are ground no spacecraft has photographed.</p>
   <h3>Asteroids and icy worlds</h3><p>20,771 of them, each on its own orbit. The comets farther out are drawn in; nobody has seen them there.</p>
   <h3>Stars</h3><p>13,854 stars at their measured distances: nearly all you can see by eye, and the faint ones close by.</p>
   <h3>The Milky Way</h3><p>Nobody has photographed it from outside. This is NASA's map by Robert Hurt, given depth. Neighbouring galaxies are drawn, in the right place at the right size and tilt.</p>
   <h3>Galaxies</h3><p>173,455 real ones. The empty wedges are sky no survey has covered, or that our own galaxy hides.</p>
   <h3>The edge</h3><p>The oldest light, mapped by NASA's WMAP: tiny differences in warmth when the universe was 380,000 years old.</p>
   <h3>Looking back</h3><p>Light takes time. Someone 57 light-years away with a good enough telescope would be watching 1969.</p>
-  <small>Sky photograph: ESO/S. Brunier, CC BY 4.0. Planet maps: Solar System Scope, CC BY 4.0. Stars: HYG 4.4, CC BY-SA 4.0. Galaxies: 2MASS Redshift Survey; DESI Data Release 1, CC BY 4.0. Milky Way map: NASA/JPL-Caltech/R. Hurt. Oldest light: NASA/WMAP Science Team. Orbits: NASA/JPL. Planets of other stars: NASA Exoplanet Archive.<br><br>
-  <a href="https://github.com/draconitic-labs/pantheon">Pantheon for the desktop, and its source</a> · <a href="https://draconitic.com/">Draconitic</a></small>`);
+  <small>Sky photograph: ESO/S. Brunier, CC BY 4.0. Planet maps: Solar System Scope, CC BY 4.0. Moons and Pluto: NASA, JPL-Caltech, SSI, LPI, JHUAPL, SwRI and USGS. Stars: HYG 4.4, CC BY-SA 4.0. Galaxies: 2MASS Redshift Survey; DESI Data Release 1, CC BY 4.0. Milky Way map: NASA/JPL-Caltech/R. Hurt. Oldest light: NASA/WMAP Science Team. Orbits: NASA/JPL. Planets of other stars: NASA Exoplanet Archive.<br><br>
+  <a href="https://github.com/draconitic-labs/pantheon">Pantheon for the desktop, and its source</a> · <a href="https://draconitic.com/">Draconitic</a></small><div data-next-door="pantheon"></div>`);
+  if (location.hostname === 'draconitic.com' && !embed) { const s = document.createElement('script'); s.src = '/next-door.js'; document.head.append(s); s.onload = () => s.remove(); }
 }
 let toastT, stand = '';
 function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 2600); }
@@ -243,13 +258,12 @@ async function send(link, title) {
   if (navigator.share && small) { try { await navigator.share({ title, url: link }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(link); toast('Link copied'); } catch { prompt('Copy this link', link); }
 }
-const root = () => FOLDER || embed ? 'https://draconitic.com/pantheon' : location.origin + location.pathname.replace(/\/$/, '');
-const sendBorn = () => send(`${root()}#${bornHash(born)}`, born.who ? `${born.who} · Pantheon` : 'Pantheon');
+const sendBorn = () => send(address(lightName(born), bornHash(born)), born.who ? `${born.who} · Pantheon` : 'Pantheon');
 function sendView() {
   if (born) return sendBorn();
   hold();
   const f = rig.focus, on = offset ? `&on=${dateOf(jd).toISOString().slice(0, 16)}${stand && !f ? '&at=' + stand : ''}` : '';
-  send(`${root()}#${f ? 'to=' + encodeURIComponent(f.id) + '&' : ''}z=${rig.zoom.toFixed(2)}&y=${rig.yaw.toFixed(2)}&p=${rig.pitch.toFixed(2)}${on}`, 'Pantheon');
+  send(address(f?.id, `${f && !own[f.id] ? 'to=' + encodeURIComponent(f.id) + '&' : ''}z=${rig.zoom.toFixed(2)}&y=${rig.yaw.toFixed(2)}&p=${rig.pitch.toFixed(2)}${on}`), 'Pantheon');
 }
 
 // ---- a picture to keep ----
@@ -269,8 +283,25 @@ async function savePicture() {
     c.toBlob(async (b) => {
       const file = new File([b], 'pantheon.jpg', { type: 'image/jpeg' });
       if (small && navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
-      const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'pantheon.jpg'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4);
+      keep(b, 'pantheon.jpg');
     }, 'image/jpeg', 0.93);
+  } };
+}
+// the same light, laid out for paper: 12 x 16 inches at 300 dots an inch
+async function savePrint() {
+  const w = 3600, h = 4800; await document.fonts.ready;
+  shooting = { w, h, zoom: Math.log10(born.r * 1.3), done: (pic) => {
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), { birth, end, who, info: a } = born, line = (t, y, size, color, font = 'Spectral') => { g.font = `${size}px ${font}, Georgia, serif`; g.fillStyle = color; g.fillText(t, w / 2, y); };
+    g.drawImage(pic, 0, 0);
+    const sh = g.createLinearGradient(0, h * 0.66, 0, h); sh.addColorStop(0, '#0000'); sh.addColorStop(0.45, '#000b'); sh.addColorStop(1, '#000e'); g.fillStyle = sh; g.fillRect(0, h * 0.66, w, h);
+    if (tagShot) { const left = tagShot.x > w * 0.62; g.font = '118px Cormorant, Georgia, serif'; g.fillStyle = '#fff'; g.shadowColor = '#000'; g.shadowBlur = 40; g.textAlign = left ? 'right' : 'left'; g.fillText(tagShot.name, tagShot.x + (left ? -80 : 80), tagShot.y - 46); g.shadowBlur = 0; }
+    g.textAlign = 'center';
+    const star = a.star || a.last;
+    line(who || (end ? `${birth.getUTCFullYear()} to ${end.getUTCFullYear()}` : long(birth)), 4030, 300, '#f1ece2', 'Cormorant');
+    line(end ? (who ? `${long(birth)} to ${long(end)}` : 'Still on its way') : `The light from ${who ? long(birth) : 'this day'}`, 4200, 92, '#cfcac0');
+    line(end ? `The first of this light ${a.star ? 'is reaching' : 'is past'} ${star?.name || 'the planets'}` : star ? `${a.star ? 'is reaching' : 'is passing'} ${star.name}, ${star.ly.toFixed(1)} light-years away` : `is ${distance(a.age * LY)} out`, 4330, 92, '#cfcac0');
+    line(`${long(new Date())}  ·  draconitic.com/pantheon  ·  Stars: HYG 4.4, CC BY-SA 4.0. Sky: ESO/S. Brunier, CC BY 4.0`, 4640, 44, '#7d7a74');
+    c.toBlob((b) => keep(b, 'pantheon-print.jpg'), 'image/jpeg', 0.95);
   } };
 }
 let tagShot = null;
@@ -408,7 +439,7 @@ function tick(ms) {
   // keep the motion smooth: fewer pixels before fewer frames
   if (raw < 0.25 && T > 1.5) {
     if (raw > 0.024 && raw < 0.12) { slow++; fast = 0; } else if (raw < 0.0175) { fast++; slow = Math.max(slow - 0.5, 0); }
-    if (slow > 22 && scale > 0.5) { scale = Math.max(scale * 0.85, 0.5); slow = 0; setCanvas(); }
+    if (slow > 22 && scale > 0.5 && !query.has('full')) { scale = Math.max(scale * 0.85, 0.5); slow = 0; setCanvas(); }
     if (fast > 400 && scale < 1) { scale = Math.min(scale * 1.12, 1); fast = 0; setCanvas(); }
   }
 }
@@ -426,19 +457,22 @@ function extras() {
 }
 function frameIt(v, w, h, d, sc = scale) { return scene.render({ ...v, w, h, dpr: d * sc, scale: 1, time: T, jd, st, tracks, exposure, born, ...extras() }); }
 function shoot() {
-  const { w, h, done } = shooting; shooting = null;
-  const keep = [W, H, rig.dyaw]; rig.lens(w, h); const old = [rig.lift, rig.side]; rig.lift = 0.24; rig.side = 0; canvas.width = w; canvas.height = h;
-  const v = rig.update(0, st, jd); frameIt(v, w, h, 2.3, 1);
+  const { w, h, done, zoom } = shooting; shooting = null;
+  const was = [W, H, rig.lift, rig.side, rig.zoom, rig.fly]; rig.lens(w, h); rig.lift = 0.24; rig.side = 0; canvas.width = w; canvas.height = h;
+  if (zoom) { rig.zoom = zoom; rig.fly = null; }
+  const v = rig.update(0, st, jd); frameIt(v, w, h, 2.3 * w / 1080, 1);
   const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(canvas, 0, 0);
   const s = born && nearStar();
   if (s) { const r = sub(mul(s.pos, PC), v.eye), z = -dot(r, v.cam[2]); tagShot = { name: s.name, x: (dot(r, v.cam[0]) / z * v.proj[0] * 0.5 + 0.5) * w, y: (0.5 - dot(r, v.cam[1]) / z * v.proj[1] * 0.5) * h }; }
-  [rig.lift, rig.side] = old; rig.lens(keep[0], keep[1]); setCanvas(); done(c);
+  rig.lens(was[0], was[1]); [, , rig.lift, rig.side, rig.zoom, rig.fly] = was; setCanvas(); done(c);
 }
 // compile and upload before the first frame is due
 function warm() { try { const v = rig.update(0, st, jd); void v; } catch { /* not yet */ } }
 
 function begin() {
-  const h = new URLSearchParams(location.hash.slice(1)), [day, hour] = (h.get('on') || '').split('T'), on = Born.parse(day), at = (h.get('at') || '').split(',').map(Number);
+  const h = new URLSearchParams(location.hash.slice(1)), here = FOLDER || embed ? '' : PAGES[(location.origin + location.pathname).slice(HOME.length + 1).replace(/\/$/, '')];
+  if (here && !h.get('to') && !(h.get('z') && here.startsWith('light:'))) h.set('to', here.replace(/^light:[~+]?/, ''));
+  const [day, hour] = (h.get('on') || '').split('T'), on = Born.parse(day), at = (h.get('at') || '').split(',').map(Number);
   if (on && /^\d\d:\d\d$/.test(hour)) on.setTime(Date.parse(`${day}T${hour}:00Z`) || +on);
   if (at.length === 2 && at.every(Number.isFinite)) { Object.assign(place, { lat: clamp(at[0], -90, 90), lon: at[1], known: false }); stand = at.join(','); }
   if (on) { offset = jdOf(+on) - now(); loadYear(jdOf(+on)).catch(() => {}); }
@@ -458,9 +492,9 @@ function count() { if (location.hostname !== 'draconitic.com') return; for (cons
 
 canvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
 canvas.addEventListener('webglcontextrestored', () => { scene = createScene(gl, { low }); dress(scene); });
-$('home').onclick = () => embed ? window.open(root(), '_blank') : goHome(); $('find').onclick = openFind; $('about').onclick = openAbout; $('send').onclick = sendView; $('birth').onclick = () => askBirth(false); $('play').onclick = play;
+$('home').onclick = () => embed ? window.open(HOME, '_blank') : goHome(); $('find').onclick = openFind; $('about').onclick = openAbout; $('send').onclick = sendView; $('birth').onclick = () => askBirth(false); $('play').onclick = play;
 addEventListener('hashchange', () => location.reload());
 if (!still) body.classList.add('early');
 if (drift && navigator.wakeLock) { const w = () => navigator.wakeLock.request('screen').catch(() => {}); w(); document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && w()); }
 requestAnimationFrame(tick);
-window.pantheon = { rig, get st() { return st; }, get scene() { return scene; }, go: (id) => go(targets().find((t) => t.id === id)), hold, play, at: (t) => { reel = REEL(); reelT = t; playing = false; rig.fly = null; rig.zoom = reelAt(t); }, info: () => ({ T, scale, playing, reelT, zoom: rig.zoom, w: canvas.width, h: canvas.height }) };
+window.pantheon = { rig, savePrint, savePicture, moreBorn, get born() { return born; }, Born, FACTS, targets, showBorn, get st() { return st; }, get scene() { return scene; }, go: (id) => go(targets().find((t) => t.id === id)), hold, play, at: (t) => { reel = REEL(); reelT = t; playing = false; rig.fly = null; rig.zoom = reelAt(t); }, info: () => ({ T, scale, playing, reelT, zoom: rig.zoom, w: canvas.width, h: canvas.height }) };

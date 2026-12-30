@@ -78,7 +78,7 @@ export const MOONS = [
   Mn(5, 'Tethys', 294670.0, 1.887802, 531.1, 0.0001, 170.0, [0.78, 0.78, 0.76], [0.58, 0.58, 0.56], 5.0),
   Mn(5, 'Dione', 377420.0, 2.736915, 561.4, 0.0022, 250.0, [0.75, 0.75, 0.73], [0.55, 0.55, 0.53], 5.0),
   Mn(5, 'Rhea', 527070.0, 4.5175, 763.8, 0.001, 330.0, [0.72, 0.72, 0.7], [0.52, 0.52, 0.5], 5.0),
-  Mn(5, 'Titan', 1221870.0, 15.945421, 2574.7, 0.0288, 60.0, [0.88, 0.68, 0.4], [0.7, 0.5, 0.3], 2.0),
+  Mn(5, 'Titan', 1221870.0, 15.945421, 2574.7, 0.0288, 60.0, [0.80, 0.50, 0.17], [0.72, 0.43, 0.14], 2.0),
   Mn(5, 'Iapetus', 3560840.0, 79.330183, 734.5, 0.0293, 120.0, [0.66, 0.62, 0.55], [0.25, 0.22, 0.2], 5.0),
   Mn(6, 'Miranda', 129900.0, 1.413479, 235.8, 0.0013, 15.0, [0.68, 0.7, 0.72], [0.5, 0.52, 0.54], 5.0),
   Mn(6, 'Ariel', 190900.0, 2.520379, 578.9, 0.0012, 100.0, [0.7, 0.72, 0.74], [0.52, 0.54, 0.56], 5.0),
@@ -148,8 +148,9 @@ export function bodyFrame(i, jd) {
   return [x, q[2], cross(x, q[2])];
 }
 // moons keep one face to their planet
-export function moonFrame(rel, vel) {
-  const y = norm(cross(rel, vel)), x = norm(mul(rel, -1)), xx = norm(mad(x, y, -dot(x, y)));
+// Triton goes round backwards, and its maps keep north up all the same
+export function moonFrame(rel, vel, back) {
+  const y = mul(norm(cross(rel, vel)), back ? -1 : 1), x = norm(mul(rel, -1)), xx = norm(mad(x, y, -dot(x, y)));
   return [xx, y, cross(xx, y)];
 }
 export const onEarth = (lat, lon, jd) => {

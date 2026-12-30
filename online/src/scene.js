@@ -8,6 +8,7 @@ import { LIGHT, NEIGHBOURS, picture } from './data.js';
 const SUN_R = 6.957e8, LOG2 = Math.log2;
 const MAPS = { Mercury: 'mercury-2k', Venus: 'venus-1k', Mars: 'mars-2k', Jupiter: 'jupiter-2k', Saturn: 'saturn-2k', Uranus: 'uranus-1k', Neptune: 'neptune-1k', Moon: 'moon-0k' };
 const FINE = { Earth: ['earth-day-4k', 'earth-night-4k', 'earth-clouds-2k'], Moon: 'moon-2k', Mars: 'mars-4k', Jupiter: 'jupiter-4k' };
+for (const m of ['Io', 'Europa', 'Ganymede', 'Callisto', 'Mimas', 'Enceladus', 'Tethys', 'Dione', 'Rhea', 'Iapetus', 'Triton', 'Pluto', 'Charon']) { MAPS[m] = m.toLowerCase() + '-1k'; FINE[m] = m.toLowerCase() + '-2k'; }
 const RING = { in: 74658 / 58232, out: 140680 / 58232 };
 
 export function createScene(gl, { low = false } = {}) {
@@ -203,7 +204,7 @@ export function createScene(gl, { low = false } = {}) {
         }
         const minPx = 0.75 * dpr;
         if (b.px > minPx * 0.7) {
-          const rot = b.i !== undefined ? bodyFrame(b.i, jd) : moonFrame(st.moons[b.k].rel, st.moons[b.k].vel);
+          const rot = b.i !== undefined ? bodyFrame(b.i, jd) : moonFrame(st.moons[b.k].rel, st.moons[b.k].vel, b.name === 'Triton');
           const flat = 1 - (b.p.flat || 0), uSun = unapply(rot, toSun);
           const occ = [];
           if (b.px > 6) {
@@ -216,11 +217,11 @@ export function createScene(gl, { low = false } = {}) {
             use(P.earth, { ...U, uFlat: 1, uPad: 1.022, uTop: 1.0157, uMap: tex.day, uNight: tex.night, uClouds: tex.clouds, uSunI: 1.5, uCloudLon: (jd * 0.013) % 1, uN: low ? 7 : 12, uNL: low ? 3 : 4, uFine: smooth(1.2, 0.2, b.d / b.radius - 1) }); quad();
           } else if (ok('planet')) {
             const key = b.name, name = MAPS[key];
-            if (name && b.px > 1.2) want(key, name);
+            if (name && b.px > (b.i === undefined ? 9 : 1.2)) want(key, name);
             if (FINE[key] && b.px > 170 * Math.min(dpr, 2)) want(key, FINE[key]);
             const map = tex[key], sat = key === 'Saturn';
             if (sat && b.px > 1) want('ring', 'saturn-ring', { wrap: false });
-            const gain = key === 'Moon' ? 0.95 : 1.5 + 0.3 * smooth(AU, 1.5e12, sunD);
+            const gain = key === 'Moon' ? 0.95 : b.k !== undefined ? (key === 'Titan' ? 0.95 : map ? 1.25 : 0.62) : key === 'Pluto' ? 1.25 : 1.5 + 0.3 * smooth(AU, 1.5e12, sunD);
             use(P.planet, { ...U, uPad: 1.002, uMap: map, uHasMap: map ? 1 : 0, uRing: sat && tex.ring ? 1 : 0, uRingMap: tex.ring, uRingIn: RING.in, uRingOut: RING.out, uSunI: gain, uSeed: (b.i ?? b.k + 20) * 7.3, uGas: b.i > 3 && b.i < 8 ? 1 : 0, uCloudTop: b.i === 1 || (b.i > 3 && b.i < 8) || key === 'Titan' ? 1 : 0, uBands: 14, uColA: b.p.color, uColB: b.p.color2, uRim: b.p.rim || [0, 0, 0] }); quad();
             if (sat && tex.ring && ok('ring')) {
               gl.depthMask(false);

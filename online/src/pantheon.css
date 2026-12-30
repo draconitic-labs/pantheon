@@ -9,7 +9,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 :focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; border-radius: 6px }
 svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; display: block }
 
-body::after { content: ''; position: fixed; z-index: 1; inset: auto 0 0 0; height: 46%; background: linear-gradient(#0000, #0008 60%, #000a); pointer-events: none }
+body::after { content: ''; position: fixed; z-index: 1; inset: auto 0 0 0; height: 46%; background: linear-gradient(#0000, #0001 20%, #0004 45%, #0008 75%, #000a); pointer-events: none }
 #tags { position: fixed; inset: 0; overflow: hidden; pointer-events: none }
 #tags button { position: absolute; left: 0; top: 0; padding: 8px 10px; white-space: nowrap; font-size: 14.5px; line-height: 1; color: #dcd8d0; text-shadow: 0 0 5px #000, 0 1px 2px #000; pointer-events: auto; will-change: transform; opacity: 0 }
 #tags .light { color: var(--gold); pointer-events: none; font-size: 13.5px }
@@ -19,9 +19,9 @@ body::after { content: ''; position: fixed; z-index: 1; inset: auto 0 0 0; heigh
 header { position: fixed; z-index: 3; top: 0; left: 0; right: 0; padding: calc(var(--t) + 8px) var(--r) 0 calc(var(--l) - 8px); display: flex; justify-content: space-between; align-items: center; pointer-events: none }
 header > * { pointer-events: auto }
 .mark { font: 500 23px/1 Cormorant, Georgia, serif; letter-spacing: .015em; padding: 11px 8px; text-shadow: 0 0 8px #000a }
-nav { display: flex }
-nav button { width: 44px; height: 44px; display: grid; place-items: center; color: #dedad2; filter: drop-shadow(0 0 4px #000) }
-nav button:hover { color: var(--gold) }
+header nav { display: flex }
+header nav button { width: 44px; height: 44px; display: grid; place-items: center; color: #dedad2; filter: drop-shadow(0 0 4px #000) }
+header nav button:hover { color: var(--gold) }
 
 #words { position: fixed; z-index: 2; left: var(--l); right: 14px; bottom: calc(var(--b) + 88px); pointer-events: none; text-shadow: 0 0 14px #000, 0 0 4px #000c; max-width: 34rem }
 #far { color: var(--soft); font-size: 17px; font-variant-numeric: lining-nums tabular-nums }
@@ -35,8 +35,11 @@ nav button:hover { color: var(--gold) }
 
 #next { position: fixed; z-index: 3; left: calc(var(--l) - 2px); bottom: calc(var(--b) + 22px); display: flex; gap: 10px; transition: opacity .8s }
 .pill, #next button, #acts button { min-height: 46px; padding: 0 18px; border-radius: 23px; background: #f1ece217; border: 1px solid #f1ece23d; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); font-size: 17px; text-shadow: none }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
 dialog h2:focus { outline: 0 }
-#acts .x { width: 46px; padding: 0; display: grid; place-items: center }
+.row { display: flex; gap: 8px; margin-top: 18px }
+.row > * { flex: 1; width: auto !important; min-height: 52px; border-radius: 26px }
+#acts .x { width: 46px; flex: none; padding: 0; display: grid; place-items: center }
 #birth, .main, #acts .main { background: var(--gold) !important; border-color: var(--gold) !important; color: #1b1206 }
 .early #next, .early #ruler { opacity: 0; pointer-events: none }
 [hidden] { display: none !important }
@@ -87,3 +90,5 @@ dialog .plain { display: block; margin: 12px auto 0; padding: 10px 14px; color: 
   #next { left: auto; right: 74px } #ruler { bottom: 20px; top: 60px }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important } }
+
+@media (max-width: 430px) { #acts { gap: 6px } #acts button { padding: 0 15px } #acts .x { padding: 0 } }

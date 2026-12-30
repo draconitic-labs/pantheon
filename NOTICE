@@ -90,6 +90,9 @@ DATA BEHIND THE BROWSER VERSION (built by online/tools, not in this repository)
   Microwave sky: NASA/WMAP Science Team, nine-year internal linear combination.
   Small bodies and planet positions: NASA/JPL. Planets of other stars: NASA
   Exoplanet Archive. Planet maps and the sky photograph are as listed above.
+  Moons and Pluto: NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary
+  Institute (PIA18434 to PIA18439, PIA18668), NASA/JHUAPL/SwRI (PIA11707, PIA19866),
+  and USGS Astrogeology mosaics of Io, Europa, Ganymede and Callisto.
   Gaia's tables are not used there.
 
 COMPILED TABLES (embedded in src/data.rs and src/sim.rs)
