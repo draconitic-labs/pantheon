@@ -93,11 +93,12 @@ canvas.addEventListener('wheel', (e) => { e.preventDefault(); hold(); stopFly();
 function tap() { if (sheet.open) return; if (playing) hold(); else if (!$('play').hidden) play(); }
 function stopFly() { if (rig.fly) { rig.focus = rig.fly.t > 0.5 ? rig.fly.to : rig.fly.from; rig.fly = null; } }
 const floor = () => { const f = rig.focus; return f ? Math.log10(f.size * 1.02) : 6.72; };
+const STOPS = ['Moon', 'Mars', 'Jupiter', 'Saturn', 'Pluto', 'The Milky Way', 'Andromeda', 'Every galaxy we know', 'The edge'];   // keys 1 to 9, for whoever stands beside a screen
 addEventListener('keydown', (e) => {
   if (sheet.open || e.metaKey || e.altKey) return;
   const k = e.key;
   if (k === '+' || k === '=' || k === 'ArrowUp') { hold(); stopFly(); rig.vz = -1.6; } else if (k === '-' || k === '_' || k === 'ArrowDown') { hold(); stopFly(); rig.vz = 1.6; }
-  else if (k === 'ArrowLeft') vyaw = -0.7; else if (k === 'ArrowRight') vyaw = 0.7; else if (k === ' ' && e.target === body) tap(); else if (k === 'Home' || k === '0') goHome(); else if (k === '/') { e.preventDefault(); openFind(); } else return;
+  else if (k === 'ArrowLeft') vyaw = -0.7; else if (k === 'ArrowRight') vyaw = 0.7; else if (k === ' ' && e.target === body) tap(); else if (k === 'Home' || k === '0') goHome(); else if (STOPS[k - 1]) { const t = targets().find((t) => t.id === STOPS[k - 1]); if (t) go(t); } else if (k === '/') { e.preventDefault(); openFind(); } else return;
 });
 
 // ---- the ruler: the whole of it under one thumb ----
@@ -251,7 +252,7 @@ function openAbout() {
   <h3>The edge</h3><p>The oldest light, mapped by NASA's WMAP: tiny differences in warmth when the universe was 380,000 years old.</p>
   <h3>Looking back</h3><p>Light takes time. Someone 57 light-years away with a good enough telescope would be watching 1969.</p>
   <small>Sky photograph: ESO/S. Brunier, CC BY 4.0. Planet maps: Solar System Scope, CC BY 4.0. Moons and Pluto: NASA, JPL-Caltech, SSI, LPI, JHUAPL, SwRI and USGS. Stars: HYG 4.4, CC BY-SA 4.0. Galaxies: 2MASS Redshift Survey; DESI Data Release 1, CC BY 4.0. Milky Way map: NASA/JPL-Caltech/R. Hurt. Oldest light: NASA/WMAP Science Team. Orbits: NASA/JPL. Planets of other stars: NASA Exoplanet Archive.<br><br>
-  <a href="https://github.com/draconitic-labs/pantheon">Pantheon for the desktop, and its source</a> · <a href="https://draconitic.com/">Draconitic</a></small><div data-next-door="pantheon"></div>`);
+  <a href="https://github.com/draconitic-labs/pantheon">Pantheon for the desktop, and its source</a>${FOLDER ? '' : ' · <a href="/pantheon/pantheon-offline.zip" download>A copy that needs no internet</a>'} · <a href="https://draconitic.com/">Draconitic</a></small><div data-next-door="pantheon"></div>`);
   if (location.hostname === 'draconitic.com' && !embed) { const s = document.createElement('script'); s.src = '/next-door.js'; document.head.append(s); s.onload = () => s.remove(); }
 }
 let toastT, stand = '';
