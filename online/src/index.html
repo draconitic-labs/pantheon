@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Pantheon: a 3D map of the universe, from Earth to the oldest light</title>
+  <meta name="description" content="Leave the ground under you and pull back to the oldest light there is. Then see how far the light from the day you were born has got, and which star it is reaching now.">
+  <link rel="canonical" href="https://draconitic.com/pantheon/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Draconitic">
+  <meta property="og:title" content="Pantheon">
+  <meta property="og:description" content="From where you are to the edge of everything.">
+  <meta property="og:url" content="https://draconitic.com/pantheon/">
+  <meta property="og:image" content="https://draconitic.com/pantheon/card.jpg?v=%V%">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#000000">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="icon" href="%ROOT%icon.svg?v=%V%" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="%ROOT%icon-180.png?v=%V%">
+  <link rel="manifest" href="%ROOT%pantheon.webmanifest?v=%V%">
+  <link rel="preload" href="%ROOT%data/maps/earth-day-1k.webp?v=%V%" as="fetch" crossorigin>
+  <link rel="preload" href="%ROOT%data/maps/earth-night-1k.webp?v=%V%" as="fetch" crossorigin>
+  <link rel="preload" href="%ROOT%data/maps/earth-clouds-1k.webp?v=%V%" as="fetch" crossorigin>
+  <link rel="stylesheet" href="%ROOT%pantheon.css?v=%V%">
+  <script type="module" src="%ROOT%pantheon.js?v=%V%"></script>
+</head>
+<body>
+  <h1 class="unseen">Pantheon, a 3D map of the universe from Earth to the oldest light</h1>
+  <canvas id="view" aria-label="A view of the universe. Pinch, scroll or use plus and minus to move out and in; drag to look around."></canvas>
+  <div id="tags" aria-hidden="true"></div>
+  <header>
+    <button id="home" class="mark" type="button" title="Back to Earth">Pantheon</button>
+    <nav>
+      <button id="find" type="button" aria-label="Go somewhere"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.2"/><path d="M15.2 15.2 20.5 20.5"/></svg></button>
+      <button id="send" type="button" aria-label="Send this view"><svg viewBox="0 0 24 24"><path d="M12 15V3.8M7.8 7.6 12 3.4l4.2 4.2M5 12v8h14v-8"/></svg></button>
+      <button id="about" type="button" aria-label="What is real here"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M12 11v5.6M12 7.4v.4"/></svg></button>
+    </nav>
+  </header>
+  <div id="ruler" role="slider" tabindex="0" aria-label="Distance from Earth" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i><b></b></div>
+  <section id="words" aria-live="off">
+    <p id="far"></p>
+    <p id="when"></p>
+    <p id="what"></p>
+    <div id="acts"></div>
+  </section>
+  <div id="next"><button id="birth" type="button">When were you born?</button><button id="play" type="button" hidden>Keep going</button></div>
+  <dialog id="sheet"></dialog>
+  <p id="toast" role="status"></p>
+  <noscript><p class="off">Pantheon draws everything in your browser, so it needs JavaScript.</p></noscript>
+</body>
+</html>
