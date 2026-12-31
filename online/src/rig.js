@@ -32,10 +32,11 @@ export function makeRig(place) {
   function lookFrom(zoom, st, jd, focus) {
     const F = frames(st, jd);
     let q;
-    if (focus && focus.look) q = slerp(quat(focus.look(st, s)), quat(F.solar), smooth(focus.wide || 10, (focus.wide || 10) + 1.6, zoom));
+    const beyond = focus && focus.wide > 20;
+    if (focus && focus.look) q = slerp(quat(focus.look(st, s)), quat(beyond ? F.galaxy : F.solar), smooth(focus.wide, focus.wide + 1.6, zoom));
     else if (focus) q = quat(F.solar);
     else q = slerp(quat(F.ground), quat(F.solar), smooth(7.0, 9.3, zoom));
-    q = slerp(q, quat(F.galaxy), smooth(16.9, 20.3, zoom));
+    if (!beyond) q = slerp(q, quat(F.galaxy), smooth(16.9, 20.3, zoom));
     return unquat(slerp(q, quat(F.web), smooth(22.6, 25.0, zoom)));
   }
   const homeAt = (st, zoom) => lerp3(st.planets[2], GC, smooth(19.5, 20.7, zoom));

@@ -14,7 +14,7 @@ const jump = (js) => p.eval(`(()=>{${js}; const r=pantheon.rig, f=r.fly; if (f) 
 const pages = {}, say = (far, big, what) => p.eval(`for (const [i,t] of Object.entries(${JSON.stringify({ far, when: big, what })})) { const e=document.querySelector('.card #'+i); e.textContent=t; e.style.opacity=1 }`);
 const shoot = async (key, words, wait) => { const f = join(out, key, 'card.jpg'); if (only && existsSync(f)) return; mkdirSync(dirname(f), { recursive: true }); await wait(); await say(...words); await p.sleep(60); await p.shot(f, { q: 84 }); };
 
-const places = JSON.parse(await p.eval(`JSON.stringify(pantheon.targets().filter(t=>!t.star&&!t.home).map(t=>({id:t.id,sub:t.sub||''})))`));
+const places = JSON.parse(await p.eval(`JSON.stringify(pantheon.targets().filter(t=>!t.star&&!t.home&&t.sub!=='galaxies'&&(t.sub!=='galaxy'||/Andromeda|Triangulum|Magellanic/.test(t.id))).map(t=>({id:t.id,sub:t.sub||''})))`));
 for (const { id } of places) {
   const key = slug(id);
   await jump(`pantheon.go(${JSON.stringify(id)}); pantheon.rig.side = 0.34; pantheon.rig.lift = 0.02`);

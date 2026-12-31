@@ -1,7 +1,7 @@
 // Draws one frame from { eye, cam, unit, proj, jd, sky, ... }. No state survives here but the GPU's.
 import { kit } from './gl.js';
 import * as S from './shaders.js';
-import { AU, DAY, DEG, EDGE, GAL, GC, KPC, LY, MPC, PC, TAU, clamp, dot, frame, len, lerp3, mad, mul, norm, smooth, sub, unapply } from './math.js';
+import { AU, DAY, DEG, EDGE, GAL, GC, KPC, LY, MPC, PC, TAU, add, clamp, cross, dot, frame, len, lerp3, mad, mul, norm, smooth, sub, unapply } from './math.js';
 import { MOONS, PLANETS, bodyFrame, moonFrame, orbit, trackAt } from './eph.js';
 import { LIGHT, NEIGHBOURS, picture } from './data.js';
 
@@ -215,6 +215,12 @@ export function createScene(gl, { low = false } = {}) {
           if (b.name === 'Earth' && ok('earth')) {
             if (b.px > 330 * Math.min(dpr, 2) && f.time > 4 && !low) { want('day', FINE.Earth[0]); want('night', FINE.Earth[1]); want('clouds', FINE.Earth[2]); }
             use(P.earth, { ...U, uFlat: 1, uPad: 1.022, uTop: 1.0157, uMap: tex.day, uNight: tex.night, uClouds: tex.clouds, uSunI: 1.5, uCloudLon: (jd * 0.013) % 1, uN: low ? 7 : 12, uNL: low ? 3 : 4, uFine: smooth(1.2, 0.2, b.d / b.radius - 1) }); quad();
+            // from far off with the Sun behind it, the thin lit edge still outshines the dark side
+            const v = norm(b.r), back = dot(toSun, v), glare = smooth(0.1, 0.6, back) * smooth(48 * dpr, 20 * dpr, b.px) * smooth(0.8 * dpr, 2.5 * dpr, b.px);
+            if (glare > 0.01) {
+              const side = norm(sub(toSun, mul(v, back))), up = cross(side, v), R = 0.97 * b.radius / unit;
+              for (let t = -1.2; t < 1.3; t += 0.24) glows.push({ r: add(b.r, add(mul(side, R * Math.cos(t)), mul(up, R * Math.sin(t)))), s: Math.max(0.36 * b.px, 2.2 * dpr), tint: [0.32, 0.6, 1], i: 0.42 * glare * Math.cos(t * 1.15), dot: 1 });
+            }
           } else if (ok('planet')) {
             const key = b.name, name = MAPS[key];
             if (name && b.px > (b.i === undefined ? 9 : 1.2)) want(key, name);

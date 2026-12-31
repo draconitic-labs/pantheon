@@ -23,6 +23,7 @@ for (const f of ['icon.svg', 'icon-180.png', 'icon-512.png', 'card.jpg', 'panthe
 mkdirSync(join(out, 'embed'), { recursive: true });
 writeFileSync(join(out, 'embed/index.html'), html.replaceAll('%V%', v).replaceAll('%ROOT%', '/pantheon/').replace('<html ', '<html class="embed" '));
 
+const stamp = (f) => createHash('sha256').update(readFileSync(f)).digest('hex').slice(0, 8);
 const esc = (t) => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 for (const [slug, p] of Object.entries(pages)) {
   const url = `https://draconitic.com/pantheon/${slug}`, light = p.of.startsWith('light:');
@@ -30,7 +31,7 @@ for (const [slug, p] of Object.entries(pages)) {
   writeFileSync(join(out, slug, 'index.html'), html.replaceAll('%V%', v).replaceAll('%ROOT%', '/pantheon/')
     .replace(/<title>.*?<\/title>/, `<title>${esc(p.title)} | Pantheon</title>`).replace(/(name="description" content=")[^"]*/, `$1${esc(p.text)}`)
     .replace(/(og:title" content=")[^"]*/, `$1${esc(p.title)}`).replace(/(og:description" content=")[^"]*/, `$1${esc(p.text)}`)
-    .replace(/(og:url" content=")[^"]*/, `$1${url}`).replace(/(og:image" content=")[^"]*/, `$1${url}/card.jpg?v=${pages[slug].v || 1}`)
+    .replace(/(og:url" content=")[^"]*/, `$1${url}`).replace(/(og:image" content=")[^"]*/, `$1${url}/card.jpg?v=${stamp(join(out, slug, 'card.jpg'))}`)
     .replace(/(rel="canonical" href=")[^"]*/, `$1${light ? 'https://draconitic.com/pantheon/' : url}`));
 }
 

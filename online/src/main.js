@@ -118,6 +118,8 @@ const body3 = (i) => ({
 });
 const moon3 = (k) => ({ id: MOONS[k].name, name: MOONS[k].name, size: MOONS[k].radius, wide: 8, at: (s) => s.moons[k].pos, look: (s) => { const sun = norm(mul(s.moons[k].pos, -1)), side = norm(cross([0, 0, 1], sun)); return frame(add(add(mul(sun, 0.78), mul(side, k ? 0.6 : -0.6)), [0, 0, 0.16]), MOONS[k].parent === 8 ? equator(8, jd)[2] : [0, 0, 1]); } });
 const spot = (id, name, pos, size) => ({ id, name, size, at: typeof pos === 'function' ? pos : () => pos });
+// a spiral shows its arms: seen from half way up
+const tilted = (g) => { const n = norm(cross(g.a, g.b)), a = norm(g.a); return frame(add(mul(n, 0.72), mul(a, -0.69)), n); };
 const targets = () => {
   const out = [{ ...spot('Sun', 'The Sun', [0, 0, 0], 6.957e8), z: 9.25, sub: '8 minutes away' }];
   PLANETS.forEach((p, i) => out.push({ ...(i === 2 ? { id: 'Earth', name: 'Earth', home: true } : body3(i)), z: Math.log10(p.radius * (i === 5 ? 2.7 : 1.5)) }));
@@ -125,7 +127,7 @@ const targets = () => {
   for (const t of tracks || []) if (t.far && trackAt(t, jd)) out.push({ ...spot(t.name, t.name, () => trackAt(t, jd) || [0, 0, 0], 1e9), z: 11.2, sub: 'spacecraft' });
   for (const s of Born.catalog() || []) if (s.proper || s.mag < 4.6 || s.ly < 16) out.push({ ...spot(s.name, s.name, mul(s.pos, PC), 1e13), z: 15.6, sub: s.con, star: s });
   out.push({ id: 'The Milky Way', name: 'The Milky Way', zoom: 20.95 });
-  for (const g of NEIGHBOURS) out.push({ ...spot(g.name, g.name, g.pos, g.size * 0.3), z: Math.log10(g.size * 1.15), sub: 'galaxy' });
+  for (const g of NEIGHBOURS) out.push({ ...spot(g.name, g.name, g.pos, g.size * 0.3), z: Math.log10(g.size * 1.15), sub: 'galaxy', ...(g.spiral && { wide: 21.6, look: () => tilted(g) }) });
   for (const c of CLUSTERS) out.push({ ...spot(c.name, c.name, c.pos, 1e22), z: 23.5, sub: 'galaxies' });
   out.push({ id: 'Every galaxy we know', name: 'Every galaxy we know', zoom: 26.1 }, { id: 'The edge', name: 'The edge', zoom: 27.05, sub: 'the oldest light' });
   return out;
@@ -241,7 +243,7 @@ function openFind() {
 function openAbout() {
   if (playing) hold();
   open(`<h2>What is real here</h2>
-  <h3>Earth and the planets</h3><p>Where they are this minute, from NASA/JPL's own positions. Daylight and city lights are right for now; the clouds are not today's. Even patches on Pluto, Charon and Triton are ground no spacecraft has photographed.</p>
+  <h3>Earth and the planets</h3><p>Where they are this minute, from NASA/JPL's own positions. Daylight and city lights are right for now; the clouds are not today's. Even patches on Pluto, Charon and Triton are ground no spacecraft has photographed. The moons of Uranus are drawn plain: only half of each has ever been seen up close.</p>
   <h3>Asteroids and icy worlds</h3><p>20,771 of them, each on its own orbit. The comets farther out are drawn in; nobody has seen them there.</p>
   <h3>Stars</h3><p>13,854 stars at their measured distances: nearly all you can see by eye, and the faint ones close by.</p>
   <h3>The Milky Way</h3><p>Nobody has photographed it from outside. This is NASA's map by Robert Hurt, given depth. Neighbouring galaxies are drawn, in the right place at the right size and tilt.</p>
@@ -488,7 +490,7 @@ function begin() {
   else play();
   setTimeout(count, 2500);
 }
-function count() { if (location.hostname !== 'draconitic.com') return; for (const src of ['https://www.googletagmanager.com/gtag/js?id=G-28FS0FH5CG', '/google-analytics.js?v=20260713-site']) { const s = document.createElement('script'); s.src = src; s.async = false; document.head.append(s); } }
+function count() { if (location.hostname !== 'draconitic.com' || embed) return; for (const src of ['https://www.googletagmanager.com/gtag/js?id=G-28FS0FH5CG', '/google-analytics.js?v=20260713-site']) { const s = document.createElement('script'); s.src = src; s.async = false; document.head.append(s); } }
 
 canvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
 canvas.addEventListener('webglcontextrestored', () => { scene = createScene(gl, { low }); dress(scene); });
