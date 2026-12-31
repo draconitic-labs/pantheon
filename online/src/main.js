@@ -222,7 +222,7 @@ function moreBorn() {
 function remind(birth, star, who) {
   const at = new Date(+birth + star.ly * 315576e5), day = (d) => iso(d).replace(/-/g, ''), b = { birth, who };
   const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Draconitic//Pantheon//EN', 'BEGIN:VEVENT', `UID:${day(birth)}-${star.i}@draconitic.com`, `DTSTAMP:${day(new Date())}T000000Z`,
-    `DTSTART;VALUE=DATE:${day(at)}`, `DTEND;VALUE=DATE:${day(new Date(+at + 864e5))}`, `SUMMARY:${who ? `${who}: the light from your birthday` : 'The light from your birthday'} reaches ${star.name}`.replace(/,/g, '\\,'),
+    `DTSTART;VALUE=DATE:${day(at)}`, `DTEND;VALUE=DATE:${day(new Date(+at + 864e5))}`, `SUMMARY:${who ? `${who}: the light from your birthday` : 'The light from your birthday'} reaches ${star.name}`.replace(/\s+/g, ' ').replace(/[\\;,]/g, '\\$&'),
     `URL:${address('light:' + star.name, bornHash(b))}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
   keep(new Blob([ics], { type: 'text/calendar' }), 'pantheon.ics');
 }
